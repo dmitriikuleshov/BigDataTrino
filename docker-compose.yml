@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: bigdata_trino_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - ./mock_data:/mock_data:ro
+      - ./scripts/postgres:/docker-entrypoint-initdb.d:ro
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: bigdata_trino_clickhouse
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ""
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - ./mock_data:/mock_data:ro
+      - ./scripts/clickhouse:/docker-entrypoint-initdb.d:ro
+
+  trino:
+    image: trinodb/trino:480
+    container_name: bigdata_trino
+    depends_on:
+      - postgres
+      - clickhouse
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./trino/etc:/etc/trino:ro
+      - ./scripts/trino:/scripts/trino:ro
